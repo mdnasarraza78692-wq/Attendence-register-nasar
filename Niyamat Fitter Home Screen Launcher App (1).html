@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>नियामत फिटर | Niyamat Fitter — Home Screen Launcher</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 48%, #020617 100%);
+      min-height: 100vh;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .launcher-tile {
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .launcher-tile:active {
+      transform: scale(0.94);
+    }
+    .id-front {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 56%, #0f766e 100%);
+    }
+    .id-back {
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+    }
+    .sig-pad {
+      touch-action: none;
+      background-color: #ffffff;
+    }
+    .scan-laser {
+      animation: scanMove 2.2s ease-in-out infinite;
+    }
+    @keyframes scanMove {
+      0%, 100% { transform: translateY(0%); opacity: 0.55; }
+      50% { transform: translateY(150px); opacity: 1; }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+    }
+  </style>
+</head>
+<body class="pb-10">
+  <!-- Top Status / Card Bar -->
+  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-slate-800 text-white no-print">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <button id="btnHomeTop" type="button" class="flex items-center gap-2.5 text-left">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 font-extrabold flex items-center justify-center text-sm shadow">NF</div>
+        <div>
+          <div class="text-sm sm:text-base font-extrabold leading-tight">नियामत फिटर <span class="text-amber-300">| Niyamat Fitter</span></div>
+          <div class="text-[10px] text-slate-300">Portable Home Launcher • Company-Free</div>
+        </div>
+      </button>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <select id="globalCardSelect" aria-label="Select Card" class="rounded-xl bg-slate-800 border border-slate-600 text-white px-2.5 py-1.5 text-xs font-bold max-w-[190px]"></select>
+        <span id="roleBadge" class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-700 text-slate-100">Viewer</span>
+        <button id="btnOpenPin" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold">PIN</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Worker Self-View Banner -->
+  <div id="workerBanner" class="hidden bg-teal-900 text-white px-4 py-2.5 text-xs font-bold border-b border-teal-700 no-print">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <span>अपना कार्ड | My Niyamat Fitter Card Only (Self View)</span>
+      <button id="btnSelfRate" type="button" class="px-3 py-1 rounded-lg bg-amber-400 text-slate-950 font-extrabold">Rate ★</button>
+    </div>
+  </div>
+
+  <!-- Toast Message Box -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-slate-950 text-white border border-slate-700 px-4 py-2.5 rounded-2xl text-xs font-bold shadow-2xl no-print"></div>
+
+  <main class="max-w-6xl mx-auto px-3 sm:px-5 pt-4 space-y-5">
+    <!-- Worker Self-Only View -->
+    <section id="workerSelfSection" class="hidden max-w-2xl mx-auto space-y-4"></section>
+
+    <!-- HOME SCREEN APP LAUNCHER BOARD -->
+    <section id="homeLauncher" class="space-y-4 no-print">
+      <div class="rounded-3xl bg-white/10 backdrop-blur border border-white/15 p-4 sm:p-5 text-white shadow-2xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-amber-300 font-extrabold">Home Screen • होम स्क्रीन</div>
+            <h1 class="text-lg sm:text-xl font-extrabold">ऐप आइकॉन दबाएँ • Tap Any App Icon</h1>
+          </div>
+          <div class="text-xs text-slate-300">
+            Active Card: <strong id="homeActiveCardLabel" class="text-amber-300">NF-01 • NASAR ALAM</strong>
+          </div>
+        </div>
+
+        <!-- Core Niyamat Fitter App Icons -->
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-3 sm:gap-4">
+          <button type="button" data-app="register" class="launcher-tile flex flex-col items-center gap-1.5 group">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center text-2xl shadow-lg group-hover:shadow-emerald-500/30">📒</div>
+            <span class="text-[11px] sm:text-xs font-bold text-center leading-tight">Niyamat Register<br><span class="text-[10px] text-slate-300 font-normal">रजिस्टर व एंट्री</span></span>
+          </button>
+
+          <button type="button" data-app="idcard" class="launcher-tile flex flex-col items-center gap-1.5 group">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-700 text-white flex items-center justify-center text-2xl shadow-lg group-hover:shadow-blue-500/30">🪪</div>
+            <span class="text-[11px] sm:text-xs font-bold text-center leading-tight">ID Card + QR<br><span class="text-[10px] text-slate-300 font-normal">कार्ड व लिंक</span></span>
+          </button>
+
+          <button type="button" data-app="scanner" class="launcher-tile flex flex-col items-center gap-1.5 group">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-cyan-400 to-teal-600 text-slate-950 flex items-center justify-center text-2xl shadow-lg group-hover:shadow-cyan-400/30">📷</div>
+            <span class="text-[11px] sm:text-xs font-bold text-center leading-tight">QR Scanner<br><span class="text-[10px] text-slate-300 font-normal">कैमरा स्कैन</span></span>
+          </button>
+
+          <button type="button" data-app="people" class="launcher-tile flex flex-col items-center gap-1.5 group">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 text-slate-950 flex items-center justify-center text-2xl shadow-lg group-hover:shadow-amber-400/30">👷</div>
+            <span class="text-[11px] sm:text-xs font-bold text-center leading-tight">Add Worker<br><span class="text-[10px] text-slate-300 font-normal">लेबर / फोरमैन</span></span>
+          </button>
+
+          <button type="button" data-app="signatures" class="launcher-tile flex flex-col items-center gap-1.5 group">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-purple-500 to-fuchsia-700 text-white flex items-center justify-center text-2xl shadow-lg group-hover:shadow-purple-500/30">✍️</div>
+            <span class="text-[11px] sm:text-xs font-bold text-center leading-tight">Signatures &amp; PIN<br><span class="text-[10px] text-slate-300 font-normal">साइन व लॉक</span></span>
+          </button>
+
+          <button type="button" data-app="backup" class="launcher-tile flex flex-col items-center gap-1.5 group">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-slate-600 to-slate-800 text-white flex items-center justify-center text-2xl shadow-lg border border-white/15">🗂️</div>
+            <span class="text-[11px] sm:text-xs font-bold text-center leading-tight">Backup / Files<br><span class="text-[10px] text-slate-300 font-normal">JSON व खोज</span></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACTIVE APP WORKSPACE -->
+    <section id="workspaceShell" class="bg-white rounded-3xl border border-slate-200 shadow-2xl p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3 no-print">
+        <div>
+          <span id="appSubtitle" class="text-[10px] uppercase tracking-wider font-extrabold text-blue-700">Opened App</span>
+          <h2 id="appTitle" class="text-lg sm:text-xl font-extrabold text-slate-950">Niyamat Register</h2>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" data-app="register" class="pill-nav px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white">Register</button>
+          <button type="button" data-app="idcard" class="pill-nav px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-800">ID Card</button>
+          <button type="button" data-app="scanner" class="pill-nav px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-800">Scanner</button>
+          <button type="button" data-app="people" class="pill-nav px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-800">People</button>
+        </div>
+      </div>
+
+      <!-- APP 1: NIYAMAT REGISTER (Lookup + Entry + 31-Day Grid) -->
+      <div id="app-register" class="app-view space-y-4">
+        <div id="lookupSummary" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+
+        <div class="rounded-2xl border border-slate-200 p-4 bg-slate-50 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold">Point / Kharchi / Advance Entry • दैनिक एंट्री</h3>
+            <span id="dailyLockLabel" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800">Locked</span>
+          </div>
+          <form id="dailyForm" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-xs">
+            <div><label class="font-bold block mb-1">Date</label><input id="dDate" type="date" value="2026-12-25" class="w-full rounded-xl border bg-white px-2.5 py-2" /></div>
+            <div><label class="font-bold block mb-1 text-emerald-700">Point</label><input id="dPoint" type="number" step="0.5" min="0" value="1" class="w-full rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-2 font-extrabold" /></div>
+            <div><label class="font-bold block mb-1 text-amber-700">Kharchi</label><input id="dKharchi" type="number" min="0" value="0" class="w-full rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-2 font-extrabold" /></div>
+            <div><label class="font-bold block mb-1 text-purple-700">Advance</label><input id="dAdvance" type="number" min="0" value="0" class="w-full rounded-xl border border-purple-300 bg-purple-50 px-2.5 py-2 font-extrabold" /></div>
+            <div class="col-span-2"><label class="font-bold block mb-1">Work / Note</label><input id="dWork" type="text" placeholder="Pipe fitting / Welding..." class="w-full rounded-xl border bg-white px-2.5 py-2" /></div>
+            <div class="flex items-end"><button id="btnSaveDaily" type="submit" class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 font-extrabold disabled:opacity-40">Save</button></div>
+          </form>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold">31-Day Register • दिसंबर 2026</h3>
+            <div class="flex gap-1.5 text-xs font-bold">
+              <button type="button" data-m="point" class="m-btn px-3 py-1 rounded-xl bg-emerald-600 text-white">Points</button>
+              <button type="button" data-m="kharchi" class="m-btn px-3 py-1 rounded-xl bg-slate-200 text-slate-800">Kharchi</button>
+              <button type="button" data-m="advance" class="m-btn px-3 py-1 rounded-xl bg-slate-200 text-slate-800">Advance</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto rounded-2xl border">
+            <table id="regTable" class="w-full text-[11px] border-collapse"></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- APP 2: ID CARD + QR -->
+      <div id="app-idcard" class="app-view hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+          <div id="studioLinkBox" class="flex-1 min-w-[220px] rounded-xl bg-slate-100 border px-3 py-2 text-[11px] font-mono text-slate-700 break-all"></div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="window.print()" class="rounded-xl bg-slate-950 text-white px-3.5 py-2 text-xs font-extrabold">Print / PDF</button>
+            <button id="btnDownloadCardSlip" type="button" class="rounded-xl bg-teal-600 text-white px-3.5 py-2 text-xs font-extrabold">Download Slip (.html)</button>
+            <button id="btnCopyCardLink" type="button" class="rounded-xl bg-blue-600 text-white px-3.5 py-2 text-xs font-extrabold">Copy Self-View Link</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="id-front text-white rounded-3xl p-5 shadow-xl flex flex-col justify-between min-h-[250px]">
+            <div class="flex items-start justify-between gap-3 border-b border-white/20 pb-3">
+              <div class="flex items-center gap-3">
+                <div id="cardFrontPhoto" class="w-14 h-14 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center font-extrabold text-lg overflow-hidden shrink-0"></div>
+                <div>
+                  <div class="text-[10px] uppercase tracking-widest text-amber-300 font-extrabold">नियामत फिटर | Niyamat Fitter</div>
+                  <div id="cardFrontName" class="text-2xl font-extrabold leading-tight">NASAR ALAM</div>
+                  <div id="cardFrontMeta" class="text-xs text-slate-200">NF-01 • Card 01 • Worker</div>
+                </div>
+              </div>
+              <div class="bg-white p-1.5 rounded-xl shrink-0" id="cardFrontQr"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs mt-3">
+              <div class="bg-white/10 rounded-xl p-2"><span class="text-slate-300 text-[10px] block">Mobile</span><strong id="cardFrontMobile"></strong></div>
+              <div class="bg-white/10 rounded-xl p-2"><span class="text-slate-300 text-[10px] block">Rate / Pt</span><strong id="cardFrontRate"></strong></div>
+              <div class="bg-white/10 rounded-xl p-2"><span class="text-slate-300 text-[10px] block">Aadhaar</span><strong id="cardFrontAadhaar"></strong></div>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 text-[10px] mt-2.5 pt-2 border-t border-white/15">
+              <div class="bg-emerald-500/20 rounded-lg px-2 py-1">Pts: <strong id="cardStatPts"></strong></div>
+              <div class="bg-amber-500/20 rounded-lg px-2 py-1">Kh: <strong id="cardStatKh"></strong></div>
+              <div class="bg-purple-500/20 rounded-lg px-2 py-1">Adv: <strong id="cardStatAdv"></strong></div>
+              <div class="bg-blue-400/30 rounded-lg px-2 py-1">Bal: <strong id="cardStatBal"></strong></div>
+            </div>
+          </div>
+
+          <div class="id-back border border-slate-300 rounded-3xl p-5 shadow-xl flex flex-col justify-between min-h-[250px]">
+            <div class="space-y-1.5 text-xs">
+              <div class="flex items-center justify-between border-b pb-1.5">
+                <span class="font-extrabold text-slate-900">Portable Card Statement • पहचान व हिसाब</span>
+                <span id="cardBackRating" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-extrabold">★ 0.0</span>
+              </div>
+              <div><span class="text-slate-500">PAN:</span> <strong id="cardBackPan"></strong></div>
+              <div><span class="text-slate-500">Bank:</span> <strong id="cardBackBank"></strong></div>
+              <div><span class="text-slate-500">Opening Balance:</span> <strong id="cardBackOpening"></strong></div>
+              <div><span class="text-slate-500">Gross Earnings:</span> <strong id="cardBackGross"></strong></div>
+              <div><span class="text-slate-500">Address:</span> <strong id="cardBackAddress"></strong></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-3 border-t border-slate-200 text-[11px] text-slate-700">
+              <div class="rounded-xl bg-slate-50 border p-2">
+                <div class="text-[10px] text-slate-500">Card Holder Signature</div>
+                <div id="cardBackSig" class="font-extrabold text-slate-900 mt-0.5">Pending</div>
+              </div>
+              <div class="rounded-xl bg-slate-50 border p-2">
+                <div class="text-[10px] text-slate-500">QR Payload</div>
+                <div id="cardBackQrText" class="font-mono text-[10px] text-blue-800 truncate mt-0.5"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- APP 3: QR SCANNER -->
+      <div id="app-scanner" class="app-view hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-2xl border border-slate-200 p-4 bg-slate-50 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold">Camera QR Scanner • कैमरा स्कैनर</h3>
+              <span id="scanEngineBadge" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-white border">Ready</span>
+            </div>
+            <div class="relative rounded-2xl overflow-hidden bg-slate-950 aspect-video border border-slate-800 flex items-center justify-center">
+              <video id="liveQrVideo" class="w-full h-full object-cover hidden" playsinline muted></video>
+              <div id="cameraPlaceholder" class="text-center p-4 text-slate-300 space-y-1">
+                <div class="text-3xl">📷</div>
+                <div class="text-xs font-bold">Start Camera या Upload QR Photo दबाएँ</div>
+              </div>
+              <div id="scanReticle" class="hidden pointer-events-none absolute inset-6 border-2 border-teal-300/80 rounded-2xl">
+                <div class="scan-laser h-0.5 w-full bg-teal-300"></div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btnStartLiveCam" type="button" class="flex-1 rounded-xl bg-teal-600 text-white py-2 px-3 text-xs font-extrabold">▶ Start Camera</button>
+              <button id="btnStopLiveCam" type="button" class="rounded-xl bg-slate-200 text-slate-900 py-2 px-3 text-xs font-bold">⏹ Stop</button>
+              <button id="btnSwitchCam" type="button" class="rounded-xl bg-slate-800 text-white py-2 px-3 text-xs font-bold">🔄 Flip</button>
+              <label class="rounded-xl bg-indigo-600 text-white py-2 px-3 text-xs font-extrabold cursor-pointer">
+                🖼 Upload QR
+                <input id="qrPhotoInput" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+            <div id="camErrorBox" class="hidden rounded-xl bg-amber-50 border border-amber-300 p-3 text-xs text-amber-950">
+              <div class="font-extrabold" id="camErrorTitle"></div>
+              <p id="camErrorMsg" class="text-[11px] mt-0.5"></p>
+            </div>
+            <div id="quickScanChips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center justify-between border-b pb-2">
+              <div>
+                <div class="text-[10px] font-extrabold text-teal-700">Scanned Statement</div>
+                <h3 id="scanStmtTitle" class="text-base font-extrabold">NF-01 • NASAR ALAM</h3>
+              </div>
+              <span id="scanAccessBadge" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800">Locked</span>
+            </div>
+            <div id="scanStmtDetails" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs"></div>
+            <form id="stmtEntryForm" class="space-y-2 text-xs">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div><label class="font-bold block mb-1">Date</label><input id="sDate" type="date" value="2026-12-25" class="w-full rounded-xl border px-2 py-1.5" /></div>
+                <div><label class="font-bold block mb-1 text-emerald-700">Point</label><input id="sPoint" type="number" step="0.5" min="0" value="1" class="w-full rounded-xl border bg-emerald-50 px-2 py-1.5 font-extrabold" /></div>
+                <div><label class="font-bold block mb-1 text-amber-700">Kharchi</label><input id="sKharchi" type="number" min="0" value="0" class="w-full rounded-xl border bg-amber-50 px-2 py-1.5 font-extrabold" /></div>
+                <div><label class="font-bold block mb-1 text-purple-700">Advance</label><input id="sAdvance" type="number" min="0" value="0" class="w-full rounded-xl border bg-purple-50 px-2 py-1.5 font-extrabold" /></div>
+              </div>
+              <div class="flex gap-2">
+                <input id="sWork" type="text" value="QR Scan Attendance" class="flex-1 rounded-xl border px-3 py-2" />
+                <button id="btnSaveStmtEntry" type="submit" class="rounded-xl bg-emerald-600 text-white px-4 py-2 font-extrabold disabled:opacity-40">Save Entry</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- APP 4: ADD WORKER / FOREMAN -->
+      <div id="app-people" class="app-view hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 rounded-2xl border p-4">
+          <div>
+            <h3 class="text-sm font-extrabold">Workers &amp; Foremen Directory (Admin PIN 1234)</h3>
+            <p class="text-xs text-slate-500">फोटो, मोबाइल, PAN, बैंक और मास्क्ड आधार (सिर्फ़ अंतिम 4 अंक) के साथ नया कार्ड जोड़ें।</p>
+          </div>
+          <button id="btnOpenAddModal" type="button" class="rounded-xl bg-slate-950 text-white px-4 py-2 text-xs font-extrabold">+ Add Worker / Foreman</button>
+        </div>
+        <div id="peopleGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- APP 5: 4 SIGNATURES & PIN -->
+      <div id="app-signatures" class="app-view hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold">4 Role Signatures • 4 हस्ताक्षर (Admin PIN 1234)</h3>
+            <p class="text-xs text-slate-500">Scanner: 1111 • Foreman: 5678 • Admin: 1234</p>
+          </div>
+          <button id="btnSaveAllRoleSigs" type="button" class="rounded-xl bg-slate-950 text-white px-4 py-2 text-xs font-extrabold">Save All Signatures</button>
+        </div>
+        <div id="roleSigsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- APP 6: BACKUP / FILES & SEARCH -->
+      <div id="app-backup" class="app-view hidden space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="fileSearchInput" type="text" placeholder="Search by ID (NF-01), Card (01), Mobile, or Aadhaar Last 4..." class="flex-1 rounded-xl border px-3 py-2 text-xs font-bold" />
+          <button id="btnFileSearch" type="button" class="rounded-xl bg-blue-600 text-white px-4 py-2 text-xs font-extrabold">Find File</button>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnCopyJson" type="button" class="rounded-xl bg-slate-950 text-white px-4 py-2 text-xs font-extrabold">Copy JSON</button>
+          <button id="btnDownloadJson" type="button" class="rounded-xl bg-emerald-600 text-white px-4 py-2 text-xs font-extrabold">Download .json</button>
+          <button id="btnImportJson" type="button" class="rounded-xl bg-amber-400 text-slate-950 px-4 py-2 text-xs font-extrabold">Import JSON (Admin)</button>
+          <button id="btnResetDemo" type="button" class="rounded-xl bg-rose-600 text-white px-4 py-2 text-xs font-extrabold">Reset Demo (Admin)</button>
+        </div>
+        <textarea id="jsonArea" rows="8" class="w-full rounded-xl border p-3 font-mono text-[11px] bg-slate-50"></textarea>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add Worker / Foreman Modal -->
+  <div id="addModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-2">
+        <h3 class="text-base font-extrabold">+ Add Worker / Foreman</h3>
+        <button id="btnCloseAddModal" type="button" class="px-2.5 py-1 rounded-lg bg-slate-200 text-xs font-bold">✕</button>
+      </div>
+      <form id="addModalForm" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+        <div><label class="font-bold block mb-1">Card No.</label><input id="mCard" type="text" placeholder="11" class="w-full rounded-xl border px-3 py-2 font-bold" required /></div>
+        <div><label class="font-bold block mb-1">Role</label><select id="mRole" class="w-full rounded-xl border px-3 py-2 font-bold"><option value="Worker">Worker</option><option value="Foreman">Foreman</option></select></div>
+        <div><label class="font-bold block mb-1">Name</label><input id="mName" type="text" placeholder="IMRAN" class="w-full rounded-xl border px-3 py-2 font-bold" required /></div>
+        <div><label class="font-bold block mb-1">Mobile</label><input id="mPhone" type="text" placeholder="9876543210" class="w-full rounded-xl border px-3 py-2" required /></div>
+        <div><label class="font-bold block mb-1">Rate / Point</label><input id="mRate" type="number" value="750" class="w-full rounded-xl border px-3 py-2 font-bold" required /></div>
+        <div><label class="font-bold block mb-1">Opening Balance</label><input id="mOpening" type="number" value="0" class="w-full rounded-xl border px-3 py-2" /></div>
+        <div><label class="font-bold block mb-1">PAN</label><input id="mPan" type="text" placeholder="ABCDE1234F" class="w-full rounded-xl border px-3 py-2 uppercase" /></div>
+        <div><label class="font-bold block mb-1">Bank</label><input id="mBank" type="text" placeholder="SBI •••• 1234" class="w-full rounded-xl border px-3 py-2" /></div>
+        <div><label class="font-bold block mb-1">Aadhaar Last 4</label><input id="mLast4" type="text" maxlength="4" placeholder="1234" class="w-full rounded-xl border px-3 py-2 font-mono" /></div>
+        <div><label class="font-bold block mb-1">Photo</label><input id="mPhoto" type="file" accept="image/*" class="w-full rounded-xl border px-2 py-1.5 text-[11px]" /></div>
+        <div class="sm:col-span-2"><label class="font-bold block mb-1">Address</label><input id="mAddress" type="text" placeholder="Chinchwad, Pune" class="w-full rounded-xl border px-3 py-2" /></div>
+        <div class="sm:col-span-2"><button type="submit" class="w-full rounded-xl bg-emerald-600 text-white py-2.5 font-extrabold">Save Card</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PIN Modal -->
+  <div id="pinModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
+      <h3 class="text-base font-extrabold">PIN Lock • पिन डालें</h3>
+      <p class="text-xs text-slate-600">Scanner: <strong>1111</strong> • Foreman: <strong>5678</strong> • Admin: <strong>1234</strong></p>
+      <input id="pinInput" type="password" placeholder="PIN" class="w-full rounded-xl border px-3 py-2.5 text-center text-lg font-extrabold tracking-widest" />
+      <div class="flex gap-2">
+        <button id="btnUnlock" type="button" class="flex-1 rounded-xl bg-amber-400 text-slate-950 py-2.5 text-sm font-extrabold">Unlock</button>
+        <button id="btnViewer" type="button" class="rounded-xl bg-slate-200 px-3 py-2.5 text-xs font-bold">Viewer</button>
+        <button id="btnClosePin" type="button" class="rounded-xl bg-slate-100 px-3 py-2.5 text-xs font-bold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="qrDecodeCanvas" class="hidden"></canvas>
+
+  <script>
+    const STORAGE_KEY = 'niyamat_fitter_launcher_v1';
+    const PINS = { scanner: '1111', foreman: '5678', admin: '1234' };
+
+    const DEMO_DATA = {
+      people: [
+        { idCode: 'NF-01', card: '01', role: 'Worker', name: 'NASAR ALAM', phone: '9823011101', rate: 800, opening: 500, pan: 'ABCDE1101A', bank: 'SBI •••• 1101', last4: '1101', address: 'Pimpri, Pune', photo: '', signature: '', ratingSum: 19, ratingCount: 4 },
+        { idCode: 'NF-02', card: '02', role: 'Worker', name: 'KALAM', phone: '9823011102', rate: 750, opening: 0, pan: 'ABCDE1102B', bank: 'HDFC •••• 1102', last4: '1102', address: 'Chinchwad, Pune', photo: '', signature: '', ratingSum: 14, ratingCount: 3 },
+        { idCode: 'NF-03', card: '03', role: 'Worker', name: 'ANSAR', phone: '9823011103', rate: 750, opening: 200, pan: 'ABCDE1103C', bank: 'BOB •••• 1103', last4: '1103', address: 'Bhosari, Pune', photo: '', signature: '', ratingSum: 18, ratingCount: 4 },
+        { idCode: 'NF-04', card: '04', role: 'Worker', name: 'ASLAM', phone: '9823011104', rate: 700, opening: 0, pan: 'ABCDE1104D', bank: 'ICICI •••• 1104', last4: '1104', address: 'Akurdi, Pune', photo: '', signature: '', ratingSum: 13, ratingCount: 3 },
+        { idCode: 'NF-05', card: '05', role: 'Worker', name: 'SUNIL', phone: '9823011105', rate: 750, opening: 300, pan: 'ABCDE1105E', bank: 'BOM •••• 1105', last4: '1105', address: 'Nigdi, Pune', photo: '', signature: '', ratingSum: 15, ratingCount: 3 },
+        { idCode: 'NF-06', card: '06', role: 'Worker', name: 'SANJU', phone: '9823011106', rate: 700, opening: 0, pan: 'ABCDE1106F', bank: 'SBI •••• 1106', last4: '1106', address: 'Wakad, Pune', photo: '', signature: '', ratingSum: 9, ratingCount: 2 },
+        { idCode: 'NF-07', card: '07', role: 'Worker', name: 'COMAL', phone: '9823011107', rate: 720, opening: 100, pan: 'ABCDE1107G', bank: 'HDFC •••• 1107', last4: '1107', address: 'Kasarwadi, Pune', photo: '', signature: '', ratingSum: 14, ratingCount: 3 },
+        { idCode: 'NF-08', card: '08', role: 'Worker', name: 'BIRANDAR', phone: '9823011108', rate: 780, opening: 0, pan: 'ABCDE1108H', bank: 'AXIS •••• 1108', last4: '1108', address: 'Talawade, Pune', photo: '', signature: '', ratingSum: 18, ratingCount: 4 },
+        { idCode: 'NF-09', card: '09', role: 'Foreman', name: 'TAUSIF', phone: '9823011109', rate: 1100, opening: 0, pan: 'ABCDE1109J', bank: 'HDFC •••• 1109', last4: '1109', address: 'MIDC, Pune', photo: '', signature: '', ratingSum: 20, ratingCount: 4 },
+        { idCode: 'NF-10', card: '10', role: 'Foreman', name: 'SHAHBAZ', phone: '9823011110', rate: 1050, opening: 0, pan: 'ABCDE1110K', bank: 'AXIS •••• 1110', last4: '1110', address: 'Chakan, Pune', photo: '', signature: '', ratingSum: 19, ratingCount: 4 }
+      ],
+      entries: [
+        { id: 'e1', date: '2026-12-22', card: '01', point: 2, kharchi: 500, advance: 200, work: 'Pipe Fitting' },
+        { id: 'e2', date: '2026-12-24', card: '01', point: 3, kharchi: 1000, advance: 100, work: 'Flange Work' },
+        { id: 'e3', date: '2026-12-23', card: '02', point: 1.5, kharchi: 200, advance: 0, work: 'Welding Prep' },
+        { id: 'e4', date: '2026-12-24', card: '03', point: 2, kharchi: 300, advance: 0, work: 'Support Line' },
+        { id: 'e5', date: '2026-12-24', card: '07', point: 1, kharchi: 150, advance: 0, work: 'Alignment' },
+        { id: 'e6', date: '2026-12-24', card: '08', point: 1.5, kharchi: 250, advance: 0, work: 'Riser Joint' },
+        { id: 'e7', date: '2026-12-24', card: '09', point: 1, kharchi: 400, advance: 0, work: 'Foreman Check' },
+        { id: 'e8', date: '2026-12-24', card: '10', point: 1, kharchi: 300, advance: 0, work: 'Site Supervision' }
+      ],
+      roleSignatures: { contractor: '', writer: '', foreman: '', worker: '' }
+    };
+
+    const cloneDemo = () => JSON.parse(JSON.stringify(DEMO_DATA));
+    const normCard = (v) => String(v || '01').replace(/^NF-/i, '').trim().padStart(2, '0');
+    const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneDemo();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.people) || !parsed.people.length) return cloneDemo();
+        parsed.entries = Array.isArray(parsed.entries) ? parsed.entries : [];
+        parsed.roleSignatures = Object.assign({ contractor: '', writer: '', foreman: '', worker: '' }, parsed.roleSignatures || {});
+        return parsed;
+      } catch {
+        return cloneDemo();
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    let state = loadState();
+    let role = 'viewer';
+    let activeApp = 'register';
+    let activeCard = normCard(state.people[0].card);
+    let metric = 'point';
+    let selfMode = false;
+    let draftPhoto = '';
+    let camStream = null;
+    let camRaf = null;
+    let facingMode = 'environment';
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    const can = (kind) => kind === 'qr' ? ['scanner', 'foreman', 'admin'].includes(role) : kind === 'daily' ? ['foreman', 'admin'].includes(role) : role === 'admin';
+    function needPin(kind, label) {
+      if (can(kind)) return true;
+      toast(`Locked: ${label} के लिए PIN (1111/5678/1234) डालें।`);
+      document.getElementById('pinModal').classList.remove('hidden');
+      return false;
+    }
+
+    function getWorkerLink(card) {
+      const c = normCard(card);
+      return `${window.location.origin}${window.location.pathname}?card=NF-${c}&view=worker#worker=${c}`;
+    }
+
+    function checkSelfLink() {
+      const sp = new URLSearchParams(window.location.search);
+      const hm = (window.location.hash || '').match(/worker=([^&]+)/i);
+      const raw = (sp.get('view') === 'worker' && sp.get('card')) ? sp.get('card') : (hm ? hm[1] : '');
+      if (raw) {
+        const c = normCard(raw);
+        if (state.people.some(p => normCard(p.card) === c)) {
+          activeCard = c;
+          selfMode = true;
+        }
+      }
+    }
+
+    function buildQrSvg(text, sizePx = 68) {
+      const size = 21;
+      const grid = Array.from({ length: size }, () => Array(size).fill(false));
+      const finder = (r0, c0) => {
+        for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+          const rr = r0 + r, cc = c0 + c;
+          if (rr < 0 || cc < 0 || rr >= size || cc >= size) continue;
+          const sep = r === -1 || r === 7 || c === -1 || c === 7;
+          const edge = r === 0 || r === 6 || c === 0 || c === 6;
+          const core = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+          grid[rr][cc] = !sep && (edge || core);
+        }
+      };
+      finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+      let h = 2166136261;
+      const s = String(text || 'NF-01');
+      for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+        if ((r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8)) continue;
+        const mix = (h ^ (r * 73856093) ^ (c * 19349663) ^ (s.charCodeAt((r + c) % s.length) * 83492791)) >>> 0;
+        grid[r][c] = (mix % 3) !== 0;
+      }
+      const rects = [];
+      for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+        if (grid[r][c]) rects.push(`<rect x="${c}" y="${r}" width="1" height="1" fill="#0f172a"/>`);
+      }
+      return `<svg viewBox="0 0 ${size} ${size}" width="${sizePx}" height="${sizePx}" shape-rendering="crispEdges" aria-label="QR Code">${rects.join('')}</svg>`;
+    }
+
+    function calc(card) {
+      const c = normCard(card);
+      const p = state.people.find(x => normCard(x.card) === c) || state.people[0];
+      const rows = state.entries.filter(e => normCard(e.card) === normCard(p.card));
+      const pts = rows.reduce((s, r) => s + (Number(r.point) || 0), 0);
+      const kh = rows.reduce((s, r) => s + (Number(r.kharchi) || 0), 0);
+      const adv = rows.reduce((s, r) => s + (Number(r.advance) || 0), 0);
+      const gross = pts * (Number(p.rate) || 0);
+      const bal = (Number(p.opening) || 0) + gross - kh - adv;
+      return { p, rows, pts, kh, adv, gross, bal };
+    }
+
+    function openApp(appName) {
+      activeApp = appName;
+      if (appName !== 'scanner') stopCamera();
+      document.querySelectorAll('.app-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById('app-' + appName).classList.remove('hidden');
+      const titles = {
+        register: ['App 1 • Register', 'Niyamat Register — Lookup, Entry & 31-Day Grid'],
+        idcard: ['App 2 • ID Studio', 'Portable ID Card + QR & Worker Link'],
+        scanner: ['App 3 • Camera QR', 'QR Scanner & Instant Attendance'],
+        people: ['App 4 • Directory', 'Workers & Foremen Master'],
+        signatures: ['App 5 • Security', '4 Signatures & Role PINs'],
+        backup: ['App 6 • Files', 'Search Files & JSON Backup']
+      };
+      document.getElementById('appSubtitle').textContent = titles[appName][0];
+      document.getElementById('appTitle').textContent = titles[appName][1];
+      document.querySelectorAll('.pill-nav').forEach(btn => {
+        btn.className = `pill-nav px-3 py-1.5 rounded-xl text-xs font-extrabold ${btn.dataset.app === appName ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-800'}`;
+      });
+      if (appName === 'signatures') renderRoleSignatures();
+      render();
+      document.getElementById('workspaceShell').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function attachPointerPad(canvas) {
+      const ctx = canvas.getContext('2d');
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#0f172a';
+      let drawing = false;
+      const pt = (ev) => {
+        const r = canvas.getBoundingClientRect();
+        return { x: (ev.clientX - r.left) * (canvas.width / r.width), y: (ev.clientY - r.top) * (canvas.height / r.height) };
+      };
+      canvas.addEventListener('pointerdown', (ev) => { drawing = true; const p = pt(ev); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+      canvas.addEventListener('pointermove', (ev) => { if (!drawing) return; const p = pt(ev); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+      window.addEventListener('pointerup', () => { drawing = false; });
+    }
+
+    function drawSigCanvas(canvas, sigData) {
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!sigData) return;
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      img.src = sigData;
+    }
+
+    function renderRoleSignatures() {
+      const roles = [
+        ['contractor', 'Contractor / कॉन्ट्रैक्टर'],
+        ['writer', 'Writer / लिखने वाला'],
+        ['foreman', 'Foreman / फोरमैन'],
+        ['worker', 'Worker / मज़दूर']
+      ];
+      const grid = document.getElementById('roleSigsGrid');
+      grid.innerHTML = roles.map(([k, label]) => `
+        <div class="rounded-2xl border p-3 bg-slate-50 space-y-2">
+          <div class="flex items-center justify-between text-xs font-extrabold">
+            <span>${label}</span>
+            <button type="button" data-clear-role="${k}" class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-800">Clear</button>
+          </div>
+          <canvas id="roleSig_${k}" width="520" height="100" class="sig-pad w-full h-24 rounded-xl border"></canvas>
+        </div>
+      `).join('');
+      roles.forEach(([k]) => {
+        const c = document.getElementById('roleSig_' + k);
+        drawSigCanvas(c, state.roleSignatures[k] || '');
+        attachPointerPad(c);
+      });
+      grid.querySelectorAll('[data-clear-role]').forEach(btn => {
+        btn.onclick = () => {
+          if (!needPin('admin', 'Clear Signature')) return;
+          const k = btn.dataset.clearRole;
+          state.roleSignatures[k] = '';
+          drawSigCanvas(document.getElementById('roleSig_' + k), '');
+          saveState();
+          toast('Signature cleared');
+        };
+      });
+    }
+
+    function render() {
+      if (selfMode) {
+        document.querySelector('header').classList.add('hidden');
+        document.getElementById('homeLauncher').classList.add('hidden');
+        document.getElementById('workspaceShell').classList.add('hidden');
+        document.getElementById('workerBanner').classList.remove('hidden');
+        const sec = document.getElementById('workerSelfSection');
+        sec.classList.remove('hidden');
+        const { p, rows, pts, kh, adv, bal } = calc(activeCard);
+        const avg = p.ratingCount ? (p.ratingSum / p.ratingCount).toFixed(1) : '0.0';
+        const days = Array.from({ length: 31 }, (_, i) => {
+          const d = String(i + 1).padStart(2, '0');
+          const pt = rows.filter(r => r.date === `2026-12-${d}`).reduce((s, r) => s + (Number(r.point) || 0), 0);
+          return `<div class="rounded-lg border p-1.5 text-center ${pt > 0 ? 'bg-emerald-100 border-emerald-300 font-extrabold' : 'bg-slate-50 text-slate-400'}"><div class="text-[9px]">${i + 1}</div><div class="text-[11px]">${pt || '·'}</div></div>`;
+        }).join('');
+        sec.innerHTML = `
+          <div class="id-front text-white rounded-3xl p-5 shadow-xl">
+            <div class="flex items-start justify-between gap-3 border-b border-white/20 pb-3">
+              <div>
+                <div class="text-[10px] uppercase tracking-widest text-amber-300 font-extrabold">नियामत फिटर | Niyamat Fitter</div>
+                <div class="text-2xl font-extrabold">${p.name}</div>
+                <div class="text-xs text-slate-200">${p.idCode} • Card ${normCard(p.card)} • ${p.role} • ★ ${avg}</div>
+              </div>
+              <div class="bg-white p-1.5 rounded-xl">${buildQrSvg(getWorkerLink(p.card), 64)}</div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-xs mt-3">
+              <div class="bg-white/10 rounded-xl p-2"><span class="text-slate-300 text-[10px] block">Mobile</span><strong>${p.phone}</strong></div>
+              <div class="bg-white/10 rounded-xl p-2"><span class="text-slate-300 text-[10px] block">Aadhaar</span><strong>XXXX-${p.last4}</strong></div>
+              <div class="bg-white/10 rounded-xl p-2"><span class="text-slate-300 text-[10px] block">Balance</span><strong class="text-amber-300">${inr(bal)}</strong></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3"><div class="text-[10px] font-bold text-emerald-700">Points</div><div class="text-base font-extrabold">${pts}</div></div>
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3"><div class="text-[10px] font-bold text-amber-700">Kharchi</div><div class="text-base font-extrabold">${inr(kh)}</div></div>
+            <div class="bg-purple-50 border border-purple-200 rounded-2xl p-3"><div class="text-[10px] font-bold text-purple-700">Advance</div><div class="text-base font-extrabold">${inr(adv)}</div></div>
+          </div>
+          <div class="bg-white rounded-2xl border p-4 space-y-2">
+            <div class="text-xs font-extrabold">31-Day Attendance (Dec 2026)</div>
+            <div class="grid grid-cols-7 sm:grid-cols-11 gap-1.5">${days}</div>
+          </div>
+        `;
+        return;
+      }
+
+      const roleMap = {
+        viewer: ['Viewer', 'bg-slate-700 text-slate-100'],
+        scanner: ['Scanner (1111)', 'bg-teal-600 text-white'],
+        foreman: ['Foreman (5678)', 'bg-blue-600 text-white'],
+        admin: ['Admin (1234)', 'bg-emerald-600 text-white']
+      };
+      const rb = document.getElementById('roleBadge');
+      rb.textContent = roleMap[role][0];
+      rb.className = `px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold ${roleMap[role][1]}`;
+
+      document.getElementById('globalCardSelect').innerHTML = state.people
+        .map(p => `<option value="${normCard(p.card)}" ${normCard(p.card) === activeCard ? 'selected' : ''}>${p.idCode} • ${p.name} (${p.role})</option>`)
+        .join('');
+
+      const { p, rows, pts, kh, adv, gross, bal } = calc(activeCard);
+      const avg = p.ratingCount ? (p.ratingSum / p.ratingCount).toFixed(1) : '0.0';
+      const link = getWorkerLink(p.card);
+
+      document.getElementById('homeActiveCardLabel').textContent = `${p.idCode} • ${p.name}`;
+
+      // Lookup summary
+      document.getElementById('lookupSummary').innerHTML = `
+        <div class="rounded-2xl border p-3.5 bg-slate-50 text-xs space-y-1">
+          <div class="font-extrabold text-sm">${p.idCode} • ${p.name} (${p.role})</div>
+          <div>Mobile: <strong>${p.phone}</strong> • Aadhaar: <strong>XXXX-${p.last4}</strong></div>
+          <div>PAN: <strong>${p.pan || '-'}</strong> • Bank: <strong>${p.bank || '-'}</strong></div>
+          <div class="flex gap-1 pt-1">${[1,2,3,4,5].map(n => `<button type="button" onclick="rateCard('${normCard(p.card)}',${n})" class="px-2 py-0.5 rounded-lg bg-amber-100 font-extrabold">${n}★</button>`).join('')}</div>
+        </div>
+        <div class="rounded-2xl border p-3.5 grid grid-cols-2 gap-2 text-xs">
+          <div class="bg-emerald-50 rounded-xl p-2"><span class="text-emerald-700 block">Points</span><strong class="text-base">${pts}</strong></div>
+          <div class="bg-slate-50 rounded-xl p-2"><span class="text-slate-500 block">Gross</span><strong class="text-base">${inr(gross)}</strong></div>
+          <div class="bg-amber-50 rounded-xl p-2"><span class="text-amber-700 block">Kharchi</span><strong class="text-base">${inr(kh)}</strong></div>
+          <div class="bg-purple-50 rounded-xl p-2"><span class="text-purple-700 block">Advance</span><strong class="text-base">${inr(adv)}</strong></div>
+        </div>
+        <div class="rounded-2xl bg-blue-600 text-white p-4 flex flex-col justify-between">
+          <div class="text-xs text-blue-100 font-bold">Net Balance • नेट बैलेंस</div>
+          <div class="text-2xl font-extrabold">${inr(bal)}</div>
+          <div class="text-[11px] text-blue-100">Opening: ${inr(p.opening || 0)} • ★ ${avg}</div>
+        </div>
+      `;
+
+      // ID Card
+      document.getElementById('studioLinkBox').textContent = link;
+      document.getElementById('cardFrontPhoto').innerHTML = p.photo ? `<img src="${p.photo}" alt="${p.name}" class="w-full h-full object-cover" />` : normCard(p.card);
+      document.getElementById('cardFrontName').textContent = p.name;
+      document.getElementById('cardFrontMeta').textContent = `${p.idCode} • Card ${normCard(p.card)} • ${p.role}`;
+      document.getElementById('cardFrontQr').innerHTML = buildQrSvg(link, 68);
+      document.getElementById('cardFrontMobile').textContent = p.phone;
+      document.getElementById('cardFrontRate').textContent = inr(p.rate);
+      document.getElementById('cardFrontAadhaar').textContent = `XXXX-${p.last4}`;
+      document.getElementById('cardStatPts').textContent = pts;
+      document.getElementById('cardStatKh').textContent = inr(kh);
+      document.getElementById('cardStatAdv').textContent = inr(adv);
+      document.getElementById('cardStatBal').textContent = inr(bal);
+
+      document.getElementById('cardBackRating').textContent = `★ ${avg}/5`;
+      document.getElementById('cardBackPan').textContent = p.pan || '-';
+      document.getElementById('cardBackBank').textContent = p.bank || '-';
+      document.getElementById('cardBackOpening').textContent = inr(p.opening || 0);
+      document.getElementById('cardBackGross').textContent = inr(gross);
+      document.getElementById('cardBackAddress').textContent = p.address || '-';
+      document.getElementById('cardBackSig').textContent = p.signature ? 'Saved ✓' : 'Pending';
+      document.getElementById('cardBackQrText').textContent = `${p.idCode}|${p.name}|${p.phone}`;
+
+      // Scanner panel
+      document.getElementById('scanStmtTitle').textContent = `${p.idCode} • ${p.name}`;
+      document.getElementById('scanStmtDetails').innerHTML = `
+        <div class="rounded-xl bg-slate-50 border p-2"><span class="text-slate-500 text-[10px] block">Mobile</span><strong>${p.phone}</strong></div>
+        <div class="rounded-xl bg-slate-50 border p-2"><span class="text-slate-500 text-[10px] block">Aadhaar</span><strong>XXXX-${p.last4}</strong></div>
+        <div class="rounded-xl bg-blue-600 text-white p-2"><span class="text-blue-100 text-[10px] block">Balance</span><strong>${inr(bal)}</strong></div>
+      `;
+      document.getElementById('quickScanChips').innerHTML = state.people
+        .map(x => `<button type="button" onclick="loadByCode('${x.idCode}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border ${normCard(x.card) === activeCard ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-slate-800'}">${x.idCode} ${x.name.split(' ')[0]}</button>`)
+        .join('');
+
+      const qrUnlocked = can('qr');
+      const dailyUnlocked = can('daily');
+      document.getElementById('scanAccessBadge').textContent = qrUnlocked ? `Unlocked (${role})` : 'Locked';
+      document.getElementById('scanAccessBadge').className = `px-2.5 py-1 rounded-full text-[10px] font-extrabold ${qrUnlocked ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-800'}`;
+      document.getElementById('btnSaveStmtEntry').disabled = !qrUnlocked;
+      document.getElementById('dailyLockLabel').textContent = dailyUnlocked ? `Unlocked (${role})` : 'Locked';
+      document.getElementById('dailyLockLabel').className = `text-[11px] font-extrabold px-2.5 py-1 rounded-full ${dailyUnlocked ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-800'}`;
+      document.getElementById('btnSaveDaily').disabled = !dailyUnlocked;
+
+      // 31-day register
+      const days = Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0'));
+      const head = `<thead><tr class="bg-slate-900 text-white"><th class="p-2 text-left sticky left-0 bg-slate-900">Card / Name</th>${days.map(d => `<th class="p-1.5 text-center">${Number(d)}</th>`).join('')}<th class="p-2 text-right">Total</th></tr></thead>`;
+      const body = state.people.map(person => {
+        let tot = 0;
+        const cells = days.map(d => {
+          const v = state.entries.filter(e => normCard(e.card) === normCard(person.card) && e.date === `2026-12-${d}`).reduce((s, e) => s + (Number(e[metric]) || 0), 0);
+          tot += v;
+          const cls = v > 0 ? (metric === 'point' ? 'bg-emerald-100 text-emerald-950 font-extrabold' : metric === 'kharchi' ? 'bg-amber-100 text-amber-950 font-extrabold' : 'bg-purple-100 text-purple-950 font-extrabold') : 'text-slate-300';
+          return `<td class="p-1.5 text-center border ${cls}">${v > 0 ? v : '·'}</td>`;
+        }).join('');
+        return `<tr><td class="p-2 font-bold border sticky left-0 bg-white whitespace-nowrap">${normCard(person.card)} • ${person.name}</td>${cells}<td class="p-2 text-right font-extrabold border bg-blue-50">${tot}</td></tr>`;
+      }).join('');
+      document.getElementById('regTable').innerHTML = head + `<tbody>${body}</tbody>`;
+
+      // People directory
+      document.getElementById('peopleGrid').innerHTML = state.people.map(person => {
+        const c = calc(person.card);
+        return `<div class="rounded-2xl border p-3.5 space-y-1.5 text-xs bg-white"><div class="flex justify-between font-extrabold"><span>${person.idCode} • ${person.name}</span><span class="px-2 py-0.5 rounded-full text-[10px] ${person.role === 'Foreman' ? 'bg-blue-100 text-blue-900' : 'bg-slate-100'}">${person.role}</span></div><div class="text-slate-500">${person.phone} • XXXX-${person.last4}</div><div class="flex justify-between pt-1 border-t font-bold"><span>Rate: ${inr(person.rate)}</span><span class="text-blue-700">Bal: ${inr(c.bal)}</span></div><button type="button" onclick="activeCard='${normCard(person.card)}';openApp('idcard')" class="w-full mt-1 rounded-xl bg-slate-900 text-white py-1.5 font-bold">Open ID Card</button></div>`;
+      }).join('');
+
+      document.getElementById('jsonArea').value = JSON.stringify(state, null, 2);
+    }
+
+    function loadByCode(raw) {
+      const m = String(raw || '').match(/[?&]card=(?:NF-)?([0-9]+)/i) || String(raw || '').match(/worker=([0-9]+)/i) || String(raw || '').match(/NF-([0-9]+)/i);
+      const code = normCard(m ? m[1] : raw);
+      const found = state.people.find(p => normCard(p.card) === code);
+      if (!found) return toast('Card not found');
+      activeCard = normCard(found.card);
+      render();
+      toast(`Loaded ${found.idCode} • ${found.name}`);
+    }
+
+    function rateCard(c, stars) {
+      const p = state.people.find(x => normCard(x.card) === normCard(c));
+      if (!p) return;
+      p.ratingSum = (Number(p.ratingSum) || 0) + Number(stars);
+      p.ratingCount = (Number(p.ratingCount) || 0) + 1;
+      saveState();
+      render();
+      toast(`Rated ${p.name}: ${stars}★`);
+    }
+
+    // Camera QR Scanner
+    async function decodeFrame(sourceEl) {
+      if ('BarcodeDetector' in window) {
+        try {
+          const det = new BarcodeDetector({ formats: ['qr_code'] });
+          const codes = await det.detect(sourceEl);
+          if (codes && codes[0] && codes[0].rawValue) {
+            document.getElementById('scanEngineBadge').textContent = 'BarcodeDetector ✓';
+            return codes[0].rawValue;
+          }
+        } catch {}
+      }
+      if (typeof window.jsQR === 'function') {
+        const canvas = document.getElementById('qrDecodeCanvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const w = sourceEl.videoWidth || sourceEl.naturalWidth || 640;
+        const h = sourceEl.videoHeight || sourceEl.naturalHeight || 480;
+        if (w && h) {
+          canvas.width = Math.min(w, 640);
+          canvas.height = Math.round(canvas.width * (h / w));
+          ctx.drawImage(sourceEl, 0, 0, canvas.width, canvas.height);
+          const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const res = window.jsQR(img.data, canvas.width, canvas.height, { inversionAttempts: 'attemptBoth' });
+          if (res && res.data) {
+            document.getElementById('scanEngineBadge').textContent = 'jsQR ✓';
+            return res.data;
+          }
+        }
+      }
+      return null;
+    }
+
+    async function stopCamera() {
+      if (camRaf) cancelAnimationFrame(camRaf);
+      camRaf = null;
+      if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+      const vid = document.getElementById('liveQrVideo');
+      vid.srcObject = null;
+      vid.classList.add('hidden');
+      document.getElementById('scanReticle').classList.add('hidden');
+      document.getElementById('cameraPlaceholder').classList.remove('hidden');
+    }
+
+    async function startCamera() {
+      document.getElementById('camErrorBox').classList.add('hidden');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById('camErrorTitle').textContent = 'कैमरा उपलब्ध नहीं';
+        document.getElementById('camErrorMsg').textContent = 'Upload QR फोटो या Quick Card chips इस्तेमाल करें।';
+        document.getElementById('camErrorBox').classList.remove('hidden');
+        return;
+      }
+      try {
+        await stopCamera();
+        try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facingMode } }, audio: false }); }
+        catch { camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); }
+        const vid = document.getElementById('liveQrVideo');
+        vid.srcObject = camStream;
+        vid.classList.remove('hidden');
+        document.getElementById('cameraPlaceholder').classList.add('hidden');
+        document.getElementById('scanReticle').classList.remove('hidden');
+        await vid.play();
+        let last = 0;
+        const loop = async (ts) => {
+          if (!camStream) return;
+          if (ts - last > 220) {
+            last = ts;
+            const code = await decodeFrame(vid);
+            if (code) { await stopCamera(); loadByCode(code); return; }
+          }
+          camRaf = requestAnimationFrame(loop);
+        };
+        camRaf = requestAnimationFrame(loop);
+      } catch (err) {
+        document.getElementById('camErrorTitle').textContent = `कैमरा चालू नहीं हो सका (${err.name || 'Error'})`;
+        document.getElementById('camErrorMsg').textContent = 'New Tab में खोलें या Camera Permission Allow करें। Upload QR भी काम करता है।';
+        document.getElementById('camErrorBox').classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('btnStartLiveCam').onclick = startCamera;
+    document.getElementById('btnStopLiveCam').onclick = stopCamera;
+    document.getElementById('btnSwitchCam').onclick = async () => { facingMode = facingMode === 'environment' ? 'user' : 'environment'; await startCamera(); };
+    document.getElementById('qrPhotoInput').onchange = (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = async () => {
+          const code = await decodeFrame(img);
+          if (code) loadByCode(code);
+          else toast('फोटो में QR नहीं मिला');
+        };
+        img.src = String(r.result || '');
+      };
+      r.readAsDataURL(f);
+    };
+
+    // Launcher events
+    document.querySelectorAll('[data-app]').forEach(btn => btn.addEventListener('click', () => openApp(btn.dataset.app)));
+    document.getElementById('btnHomeTop').onclick = () => document.getElementById('homeLauncher').scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('globalCardSelect').onchange = (e) => { activeCard = normCard(e.target.value); render(); };
+
+    // PIN Modal
+    document.getElementById('btnOpenPin').onclick = () => document.getElementById('pinModal').classList.remove('hidden');
+    document.getElementById('btnClosePin').onclick = () => document.getElementById('pinModal').classList.add('hidden');
+    document.getElementById('btnViewer').onclick = () => { role = 'viewer'; document.getElementById('pinModal').classList.add('hidden'); render(); toast('Viewer mode'); };
+    document.getElementById('btnUnlock').onclick = () => {
+      const pin = document.getElementById('pinInput').value.trim();
+      if (pin === PINS.admin) role = 'admin';
+      else if (pin === PINS.foreman) role = 'foreman';
+      else if (pin === PINS.scanner) role = 'scanner';
+      else return toast('Wrong PIN');
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinModal').classList.add('hidden');
+      render();
+      toast(`Unlocked: ${role}`);
+    };
+
+    // Entries
+    function addEntry(date, pt, kh, adv, work) {
+      state.entries.push({ id: 'e_' + Date.now(), date: date || '2026-12-25', card: activeCard, point: Number(pt) || 0, kharchi: Number(kh) || 0, advance: Number(adv) || 0, work: work || 'Site Work' });
+      saveState();
+      render();
+      toast(`Saved for NF-${activeCard}`);
+    }
+    document.getElementById('dailyForm').onsubmit = (e) => { e.preventDefault(); if (!needPin('daily', 'Daily Entry')) return; addEntry(dDate.value, dPoint.value, dKharchi.value, dAdvance.value, dWork.value.trim()); };
+    document.getElementById('stmtEntryForm').onsubmit = (e) => { e.preventDefault(); if (!needPin('qr', 'QR Attendance')) return; addEntry(sDate.value, sPoint.value, sKharchi.value, sAdvance.value, sWork.value.trim()); };
+
+    // Metric buttons
+    document.querySelectorAll('.m-btn').forEach(b => b.onclick = () => {
+      metric = b.dataset.m;
+      document.querySelectorAll('.m-btn').forEach(x => x.className = 'm-btn px-3 py-1 rounded-xl bg-slate-200 text-slate-800');
+      b.className = `m-btn px-3 py-1 rounded-xl text-white ${metric === 'point' ? 'bg-emerald-600' : metric === 'kharchi' ? 'bg-amber-600' : 'bg-purple-600'}`;
+      render();
+    });
+
+    // Add Worker/Foreman Modal
+    document.getElementById('btnOpenAddModal').onclick = () => { if (!needPin('admin', 'Add Worker')) return; document.getElementById('addModal').classList.remove('hidden'); };
+    document.getElementById('btnCloseAddModal').onclick = () => document.getElementById('addModal').classList.add('hidden');
+    document.getElementById('mPhoto').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { draftPhoto = String(r.result || ''); }; r.readAsDataURL(f); };
+    document.getElementById('addModalForm').onsubmit = (e) => {
+      e.preventDefault();
+      if (!needPin('admin', 'Add Worker')) return;
+      const card = normCard(mCard.value);
+      const last4 = String(mLast4.value || '').replace(/\D/g, '').slice(-4).padStart(4, '0');
+      const item = { idCode: `NF-${card}`, card, role: mRole.value, name: mName.value.trim().toUpperCase(), phone: mPhone.value.trim(), rate: Number(mRate.value) || 700, opening: Number(mOpening.value) || 0, pan: mPan.value.trim().toUpperCase(), bank: mBank.value.trim(), last4, address: mAddress.value.trim(), photo: draftPhoto, signature: '', ratingSum: 0, ratingCount: 0 };
+      const idx = state.people.findIndex(x => normCard(x.card) === card);
+      if (idx >= 0) state.people[idx] = Object.assign(state.people[idx], item);
+      else state.people.push(item);
+      draftPhoto = '';
+      activeCard = card;
+      saveState();
+      document.getElementById('addModal').classList.add('hidden');
+      addModalForm.reset();
+      render();
+      toast(`Saved ${item.idCode} • ${item.name}`);
+    };
+
+    // Signatures save
+    document.getElementById('btnSaveAllRoleSigs').onclick = () => {
+      if (!needPin('admin', 'Save Signatures')) return;
+      ['contractor', 'writer', 'foreman', 'worker'].forEach(k => { const c = document.getElementById('roleSig_' + k); if (c) state.roleSignatures[k] = c.toDataURL('image/png'); });
+      saveState();
+      toast('All 4 signatures saved!');
+    };
+
+    // Card Slip & Link
+    document.getElementById('btnDownloadCardSlip').onclick = () => {
+      const { p, pts, kh, adv, bal } = calc(activeCard);
+      const qr = buildQrSvg(getWorkerLink(p.card), 96);
+      const html = `<!DOCTYPE html><html lang="hi"><head><meta charset="UTF-8"><title>${p.idCode} - ${p.name}</title><style>body{font-family:sans-serif;padding:20px;background:#f8fafc}.card{max-width:420px;margin:auto;background:#0f172a;color:#fff;border-radius:20px;padding:20px}.row{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;padding-bottom:12px}.qr{background:#fff;padding:6px;border-radius:10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;font-size:13px}.box{background:#1e293b;padding:10px;border-radius:10px}</style></head><body><div class="card"><div class="row"><div><div style="color:#fbbf24;font-weight:800;font-size:12px">नियामत फिटर | Niyamat Fitter</div><h2 style="margin:4px 0">${p.name}</h2><div style="font-size:12px;color:#cbd5e1">${p.idCode} • ${p.role}</div></div><div class="qr">${qr}</div></div><div class="grid"><div class="box">Mobile: <b>${p.phone}</b></div><div class="box">Aadhaar: <b>XXXX-${p.last4}</b></div><div class="box">Points: <b>${pts}</b></div><div class="box">Kharchi: <b>${inr(kh)}</b></div><div class="box">Advance: <b>${inr(adv)}</b></div><div class="box">Balance: <b>${inr(bal)}</b></div></div></div></body></html>`;
+      const blob = new Blob([html], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${p.idCode}-${p.name.replace(/\s+/g, '_')}-card.html`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast('Card slip downloaded!');
+    };
+
+    function copyText(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast(msg);
+    }
+    document.getElementById('btnCopyCardLink').onclick = () => copyText(getWorkerLink(activeCard), 'Worker self-view link copied!');
+    document.getElementById('btnSelfRate').onclick = () => { const n = Math.max(1, Math.min(5, Number(prompt('Rate 1 to 5:', '5')) || 0)); if (n) rateCard(activeCard, n); };
+
+    // Backup & Search
+    document.getElementById('btnFileSearch').onclick = () => {
+      const q = document.getElementById('fileSearchInput').value.trim().toLowerCase();
+      if (!q) return;
+      const found = state.people.find(p => p.idCode.toLowerCase().includes(q) || normCard(p.card) === normCard(q) || String(p.phone).includes(q) || String(p.last4).includes(q) || p.name.toLowerCase().includes(q));
+      if (!found) return toast('No matching file');
+      activeCard = normCard(found.card);
+      openApp('idcard');
+      toast(`Found ${found.idCode} • ${found.name}`);
+    };
+    document.getElementById('btnCopyJson').onclick = () => copyText(JSON.stringify(state, null, 2), 'JSON copied!');
+    document.getElementById('btnDownloadJson').onclick = () => { const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'niyamat-fitter-backup.json'; a.click(); URL.revokeObjectURL(a.href); };
+    document.getElementById('btnImportJson').onclick = () => {
+      if (!needPin('admin', 'Import JSON')) return;
+      try {
+        const parsed = JSON.parse(document.getElementById('jsonArea').value);
+        if (!parsed || !Array.isArray(parsed.people) || !parsed.people.length) return toast('Invalid JSON');
+        parsed.roleSignatures = Object.assign({ contractor: '', writer: '', foreman: '', worker: '' }, parsed.roleSignatures || {});
+        state = parsed; activeCard = normCard(state.people[0].card); saveState(); render(); toast('Imported!');
+      } catch { toast('JSON error'); }
+    };
+    document.getElementById('btnResetDemo').onclick = () => { if (!needPin('admin', 'Reset Demo')) return; state = cloneDemo(); activeCard = normCard(state.people[0].card); saveState(); render(); toast('Demo restored!'); };
+
+    checkSelfLink();
+    render();
+  </script>
+</body>
+</html>
